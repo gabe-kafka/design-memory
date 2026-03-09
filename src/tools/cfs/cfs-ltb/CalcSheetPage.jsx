@@ -355,14 +355,11 @@ export default function CalcSheetPage() {
 
     const invalidFields = [];
     const invalidItems = [];
-
-    if (parsed.Mmax <= 0) {
-      invalidFields.push('Mmax');
-      invalidItems.push('Mmax must be greater than 0 for the Cb moment-gradient calculation.');
-    }
+    const hasNoMomentDiagram =
+      parsed.Mmax === 0 && parsed.MA === 0 && parsed.MB === 0 && parsed.MC === 0;
 
     const cbDenominator = 2.5 * parsed.Mmax + 3 * parsed.MA + 4 * parsed.MB + 3 * parsed.MC;
-    if (!isFinite(cbDenominator) || Math.abs(cbDenominator) < 1e-9) {
+    if (!hasNoMomentDiagram && (!isFinite(cbDenominator) || Math.abs(cbDenominator) < 1e-9)) {
       invalidFields.push('Mmax', 'MA', 'MB', 'MC');
       invalidItems.push(
         'Moment diagram is invalid: 2.5*Mmax + 3*MA + 4*MB + 3*MC cannot equal 0.',

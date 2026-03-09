@@ -225,7 +225,8 @@ export const cfsLtbWorkflow: WorkflowDef = {
           label: 'Moment Gradient Coefficient',
           latex: 'C_b = \\frac{12.5 M_{max}}{2.5 M_{max} + 3 M_A + 4 M_B + 3 M_C}',
           plain: 'Cb = 12.5*Mmax / (2.5*Mmax + 3*MA + 4*MB + 3*MC)',
-          compute: '12.5 * Mmax / (2.5 * Mmax + 3 * MA + 4 * MB + 3 * MC)',
+          compute:
+            '(Mmax === 0 && MA === 0 && MB === 0 && MC === 0) ? 1 : 12.5 * Mmax / (2.5 * Mmax + 3 * MA + 4 * MB + 3 * MC)',
           inputs: ['Mmax', 'MA', 'MB', 'MC'],
           output: 'Cb',
         },

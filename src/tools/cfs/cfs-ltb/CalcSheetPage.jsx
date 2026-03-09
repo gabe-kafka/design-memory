@@ -353,6 +353,31 @@ export default function CalcSheetPage() {
       return;
     }
 
+    const invalidFields = [];
+    const invalidItems = [];
+
+    if (parsed.Mmax <= 0) {
+      invalidFields.push('Mmax');
+      invalidItems.push('Mmax must be greater than 0 for the Cb moment-gradient calculation.');
+    }
+
+    const cbDenominator = 2.5 * parsed.Mmax + 3 * parsed.MA + 4 * parsed.MB + 3 * parsed.MC;
+    if (!isFinite(cbDenominator) || Math.abs(cbDenominator) < 1e-9) {
+      invalidFields.push('Mmax', 'MA', 'MB', 'MC');
+      invalidItems.push(
+        'Moment diagram is invalid: 2.5*Mmax + 3*MA + 4*MB + 3*MC cannot equal 0.',
+      );
+    }
+
+    if (invalidItems.length > 0) {
+      setMissingFields([...new Set(invalidFields)]);
+      setError({
+        title: 'Invalid Moment Diagram',
+        items: invalidItems,
+      });
+      return;
+    }
+
     // Build options
     const options = {};
     const dm = parseFloat(demandMoment);

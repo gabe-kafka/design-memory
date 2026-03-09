@@ -7,7 +7,7 @@ import {
   CalcSheetInput,
   CalcSheetResult,
 } from '../schema/calc-sheet';
-import { evaluateExpression, substituteValues } from './evaluate';
+import { evaluateCondition, evaluateExpression, substituteValues } from './evaluate';
 
 interface CalcOptions {
   projectInfo?: {
@@ -145,18 +145,39 @@ function computeNode(
 ): CalcSheetEntry[] {
   const entries: CalcSheetEntry[] = [];
   let step = startStep;
+  const computedEquationIds = new Set<string>();
+  const branchEquationIds = new Set(node.decision?.branches.map((branch) => branch.equationId) ?? []);
 
-  // If node has a decision, resolve which equations to use
+  const computeAvailableEquations = (equations: EquationDef[]) => {
+    let progressed = true;
+
+    // Re-run the node until no more equations become satisfiable from prior outputs.
+    while (progressed) {
+      progressed = false;
+
+      for (const eq of equations) {
+        if (computedEquationIds.has(eq.id) || !hasAllInputs(eq, context)) continue;
+
+        const result = computeEquation(eq, context, step, node);
+        entries.push(result);
+        computedEquationIds.add(eq.id);
+        step++;
+        progressed = true;
+      }
+    }
+  };
+
   if (node.decision) {
+    computeAvailableEquations(node.equations.filter((eq) => !branchEquationIds.has(eq.id)));
+
     const param = node.decision.parameter;
     const paramValue = context[param];
 
     if (paramValue !== undefined && isFinite(paramValue)) {
-      // Evaluate each branch
       const branchResults = node.decision.branches.map((branch) => {
         let satisfied = false;
         try {
-          satisfied = !!evaluateExpression(branch.condition, context);
+          satisfied = evaluateCondition(branch.condition, context);
         } catch {
           satisfied = false;
         }
@@ -190,24 +211,19 @@ function computeNode(
       // Only compute the selected equation
       if (selectedBranch) {
         const eq = node.equations.find((e) => e.id === selectedBranch.equationId);
-        if (eq && hasAllInputs(eq, context)) {
+        if (eq && !computedEquationIds.has(eq.id) && hasAllInputs(eq, context)) {
           const result = computeEquation(eq, context, step, node);
           entries.push(result);
+          computedEquationIds.add(eq.id);
           step++;
         }
       }
-      return entries;
     }
+
+    return entries;
   }
 
-  // No decision — compute all equations in order (if inputs available)
-  for (const eq of node.equations) {
-    if (hasAllInputs(eq, context)) {
-      const result = computeEquation(eq, context, step, node);
-      entries.push(result);
-      step++;
-    }
-  }
+  computeAvailableEquations(node.equations);
 
   return entries;
 }

@@ -22,13 +22,8 @@ export function evaluateExpression(
   expression: string,
   variables: Record<string, number>,
 ): number {
-  const context = { ...MATH_CONTEXT, ...variables };
-  const keys = Object.keys(context);
-  const values = Object.values(context);
-
   try {
-    const fn = new Function(...keys, `"use strict"; return (${expression});`);
-    const result = fn(...values);
+    const result = runExpression(expression, variables);
     if (typeof result !== 'number' || !isFinite(result)) {
       throw new Error(`Expression evaluated to invalid number: ${result}`);
     }
@@ -36,6 +31,23 @@ export function evaluateExpression(
   } catch (err) {
     throw new Error(
       `Failed to evaluate "${expression}": ${err instanceof Error ? err.message : err}`,
+    );
+  }
+}
+
+export function evaluateCondition(
+  expression: string,
+  variables: Record<string, number>,
+): boolean {
+  try {
+    const result = runExpression(expression, variables);
+    if (typeof result !== 'boolean') {
+      throw new Error(`Condition evaluated to non-boolean value: ${result}`);
+    }
+    return result;
+  } catch (err) {
+    throw new Error(
+      `Failed to evaluate condition "${expression}": ${err instanceof Error ? err.message : err}`,
     );
   }
 }
@@ -62,4 +74,15 @@ export function substituteValues(
 
 function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function runExpression(
+  expression: string,
+  variables: Record<string, number>,
+): unknown {
+  const context = { ...MATH_CONTEXT, ...variables };
+  const keys = Object.keys(context);
+  const values = Object.values(context);
+  const fn = new Function(...keys, `"use strict"; return (${expression});`);
+  return fn(...values);
 }

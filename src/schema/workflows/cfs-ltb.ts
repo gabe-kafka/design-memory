@@ -40,6 +40,9 @@ export const cfsLtbWorkflow: WorkflowDef = {
         },
       ],
       edges: [
+        { targetId: 'f2_yielding_ltb', type: 'requires', label: 'need Mne' },
+        { targetId: 'f3_local_buckling', type: 'requires', label: 'need Mnl' },
+        { targetId: 'f4_distortional', type: 'requires', label: 'need Mnd' },
         { targetId: 'f2_yielding_ltb', type: 'feeds_into', label: 'compute Mne' },
         { targetId: 'f3_local_buckling', type: 'feeds_into', label: 'compute Mnl' },
         { targetId: 'f4_distortional', type: 'feeds_into', label: 'compute Mnd' },
@@ -530,6 +533,7 @@ export const cfsLtbWorkflow: WorkflowDef = {
         ],
       },
       edges: [
+        { targetId: 'f2_yielding_ltb', type: 'requires', label: 'need My' },
         { targetId: 'f1_general', type: 'feeds_into', label: 'Mnd' },
       ],
       display: { variant: 'default', graphPosition: { x: 650, y: 150 } },

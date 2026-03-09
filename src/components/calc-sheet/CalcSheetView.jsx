@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import { toPng } from 'html-to-image';
 import { colors, MONO, SANS } from '../shared/theme';
 import StepRow from './StepRow';
 import DecisionRow from './DecisionRow';
@@ -6,11 +7,38 @@ import InputsTable from './InputsTable';
 import ResultsSummary from './ResultsSummary';
 
 const styles = {
+  page: {
+    maxWidth: 800,
+    margin: '0 auto',
+  },
+  toolbar: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
+  exportStatus: {
+    fontFamily: MONO,
+    fontSize: 10,
+    color: colors.textMuted,
+  },
+  exportButton: {
+    fontFamily: MONO,
+    fontSize: 11,
+    fontWeight: 700,
+    letterSpacing: 0.5,
+    padding: '10px 14px',
+    background: colors.accentDim,
+    border: `1px solid ${colors.accent}`,
+    borderRadius: 6,
+    color: colors.accent,
+    cursor: 'pointer',
+  },
   container: {
     fontFamily: SANS,
     color: colors.text,
-    maxWidth: 800,
-    margin: '0 auto',
+    background: colors.bg,
   },
   header: {
     borderBottom: `2px solid ${colors.accent}`,
@@ -110,6 +138,10 @@ function ProjectInfoBlock({ info }) {
 }
 
 export default function CalcSheetView({ calcSheet }) {
+  const captureRef = useRef(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
+
   if (!calcSheet) return null;
 
   const timestamp = new Date(calcSheet.timestamp).toLocaleString('en-US', {
@@ -120,42 +152,84 @@ export default function CalcSheetView({ calcSheet }) {
     minute: '2-digit',
   });
 
+  const handleDownloadPng = async () => {
+    if (!captureRef.current || isExporting) return;
+
+    setIsExporting(true);
+    setExportError('');
+
+    try {
+      const dataUrl = await toPng(captureRef.current, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: colors.bg,
+      });
+
+      const link = document.createElement('a');
+      const safeTitle = calcSheet.workflowTitle
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      link.download = `${safeTitle || 'calc-sheet'}-${calcSheet.id}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'Unable to export PNG.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
-    <div style={styles.container}>
-      {/* Header */}
-      <div style={styles.header}>
-        <div style={styles.headerTitle}>{calcSheet.workflowTitle}</div>
-        <div style={styles.headerStandard}>{calcSheet.standard}</div>
-        <div style={styles.headerTimestamp}>{timestamp}</div>
+    <div style={styles.page}>
+      <div style={styles.toolbar}>
+        {exportError && <span style={styles.exportStatus}>{exportError}</span>}
+        <button
+          type="button"
+          style={styles.exportButton}
+          onClick={handleDownloadPng}
+          disabled={isExporting}
+        >
+          {isExporting ? 'Rendering PNG...' : 'Download PNG'}
+        </button>
       </div>
 
-      {/* Project Info */}
-      <ProjectInfoBlock info={calcSheet.projectInfo} />
+      <div ref={captureRef} style={styles.container}>
+        {/* Header */}
+        <div style={styles.header}>
+          <div style={styles.headerTitle}>{calcSheet.workflowTitle}</div>
+          <div style={styles.headerStandard}>{calcSheet.standard}</div>
+          <div style={styles.headerTimestamp}>{timestamp}</div>
+        </div>
 
-      {/* Inputs Table */}
-      <InputsTable inputs={calcSheet.inputs} />
+        {/* Project Info */}
+        <ProjectInfoBlock info={calcSheet.projectInfo} />
 
-      {/* Calculation Steps */}
-      <div style={styles.sectionTitle}>Calculation Steps</div>
-      {calcSheet.steps.map((entry, i) => {
-        if (entry.type === 'decision') {
-          return <DecisionRow key={`d-${i}`} decision={entry} />;
-        }
-        return <StepRow key={`s-${i}`} step={entry} />;
-      })}
+        {/* Inputs Table */}
+        <InputsTable inputs={calcSheet.inputs} />
 
-      {/* Results */}
-      <div style={styles.sectionTitle}>Results</div>
-      <ResultsSummary results={calcSheet.results} summary={calcSheet.summary} />
+        {/* Calculation Steps */}
+        <div style={styles.sectionTitle}>Calculation Steps</div>
+        {calcSheet.steps.map((entry, i) => {
+          if (entry.type === 'decision') {
+            return <DecisionRow key={`d-${i}`} decision={entry} />;
+          }
+          return <StepRow key={`s-${i}`} step={entry} />;
+        })}
 
-      {/* Footer */}
-      <div style={styles.footer}>
-        <span style={styles.footerText}>
-          Calc Sheet ID: {calcSheet.id}
-        </span>
-        <span style={styles.footerText}>
-          Generated {timestamp}
-        </span>
+        {/* Results */}
+        <div style={styles.sectionTitle}>Results</div>
+        <ResultsSummary results={calcSheet.results} summary={calcSheet.summary} />
+
+        {/* Footer */}
+        <div style={styles.footer}>
+          <span style={styles.footerText}>
+            Calc Sheet ID: {calcSheet.id}
+          </span>
+          <span style={styles.footerText}>
+            Generated {timestamp}
+          </span>
+        </div>
       </div>
     </div>
   );

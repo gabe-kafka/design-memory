@@ -8,7 +8,7 @@ import {
   useEdgesState,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { colors, MONO } from '../components/shared/theme';
+import { colors, MONO } from '../../../components/shared/theme';
 
 const REGIME_COLORS = {
   yield: colors.yield,

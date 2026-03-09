@@ -1,9 +1,9 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { colors, MONO, SANS } from '../components/shared/theme';
-import { cfsLtbWorkflow } from '../schema/workflows/cfs-ltb';
-import { getRequiredInputs } from '../engine/validate';
-import { generateCalcSheet } from '../engine/compute';
-import CalcSheetView from '../components/calc-sheet/CalcSheetView';
+import { colors, MONO, SANS } from '../../../components/shared/theme';
+import { cfsLtbWorkflow } from './workflow.ts';
+import { getRequiredInputs } from '../../../engine/validate';
+import { generateCalcSheet } from '../../../engine/compute';
+import CalcSheetView from '../../../components/calc-sheet/CalcSheetView';
 
 // ─── Input field groups (logical ordering for a structural engineer) ───
 
@@ -24,10 +24,13 @@ const INPUT_GROUPS = [
     label: 'Moment Diagram',
     fields: ['Mmax', 'MA', 'MB', 'MC'],
   },
-  {
-    label: 'Buckling (from analysis)',
-    fields: ['Mcrl', 'Mcrd'],
-  },
+];
+
+const CALC_NODE_IDS = [
+  'f2_yielding_ltb',
+  'f2_1_fn_regimes',
+  'f2_1_1_fcre',
+  'f2_1_3_point_sym',
 ];
 
 // ─── Default values for quick demo ───
@@ -50,8 +53,6 @@ const DEMO_DEFAULTS = {
   MA: 75,
   MB: 100,
   MC: 75,
-  Mcrl: 450,
-  Mcrd: 380,
 };
 
 // ─── Styles ───
@@ -255,7 +256,10 @@ const styles = {
 // ─── Component ───
 
 export default function CalcSheetPage() {
-  const requiredInputs = useMemo(() => getRequiredInputs(cfsLtbWorkflow), []);
+  const requiredInputs = useMemo(
+    () => getRequiredInputs(cfsLtbWorkflow, CALC_NODE_IDS),
+    [],
+  );
 
   // Build a lookup: symbol -> VariableDef
   const varDefs = useMemo(() => {

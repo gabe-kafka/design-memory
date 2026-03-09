@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
-import { cfsLtbWorkflow } from './schema/workflows/cfs-ltb';
 import AppShell from './components/layout/AppShell';
 import Header from './components/layout/Header';
 import Sidebar from './components/layout/Sidebar';
 import WorkflowView from './components/workflow/WorkflowView';
-import CalcSheetPage from './pages/CalcSheetPage';
-import GraphPage from './pages/GraphPage';
-import { colors, MONO } from './components/shared/theme';
+import { CalcSheetPage, GraphPage, cfsLtbWorkflow } from './tools/cfs/cfs-ltb';
 
 export default function App() {
   const workflow = cfsLtbWorkflow;

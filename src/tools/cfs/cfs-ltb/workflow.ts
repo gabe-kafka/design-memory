@@ -1,4 +1,4 @@
-import { WorkflowDef } from '../types';
+import { WorkflowDef } from '../../../schema/types';
 
 export const cfsLtbWorkflow: WorkflowDef = {
   id: 'cfs-ltb',
